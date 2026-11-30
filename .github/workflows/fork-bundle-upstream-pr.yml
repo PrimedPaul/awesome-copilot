@@ -281,7 +281,7 @@ jobs:
           npm ci --silent
           npm run build
           git add -A README.md docs .github/plugin/marketplace.json
-          bash eng/fix-line-endings.sh
+          bash .github/scripts/maintenance/fix-line-endings.sh
           git add -A
           /tmp/validate-promotion-paths.sh upstream/main
 
@@ -352,7 +352,7 @@ jobs:
 
           - [x] Branch created from \`main\`
           - [x] \`npm run build\` executed
-          - [x] \`bash eng/fix-line-endings.sh\` executed
+          - [x] \`bash .github/scripts/maintenance/fix-line-endings.sh\` executed
           - [x] plugin.json version bumped (\`${UPSTREAM_VERSION}\` → \`${FORK_VERSION}\`)
           - [ ] Maintainer review
 
