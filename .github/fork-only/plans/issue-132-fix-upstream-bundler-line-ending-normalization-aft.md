@@ -2,86 +2,71 @@
 issue: 132
 title: 'Fix upstream bundler line-ending normalization after upstream checkout'
 scope: fork-tooling
-status: draft
+status: approved
+lifecycle:
+  schema: 1
+  planHash: 'sha256:e3186b24fe1a71adce36547c2081b468b8d1d74705914dda29fd2fe46ce32a5f'
+  requirements:
+    status: answered
+  review:
+    status: completed
+    verdict: no-material-concerns
+    evidence: 'https://github.com/PrimedPaul/awesome-copilot/pull/133#issuecomment-7220175810'
+  approval:
+    status: approved
+    approver: 'PrimedPaul'
+    evidence: 'https://github.com/PrimedPaul/awesome-copilot/pull/133#issuecomment-7281079544'
 ---
 
 # Plan: issue #132
 
-## Issue summary
+## Context
 
-- **Failing step** — `Regenerate README and marketplace (npm run build)` in `.github/workflows/fork-bundle-upstream-pr.yml` runs `bash eng/fix-line-endings.sh` after `git checkout --quiet -B "$PROMOTION_BRANCH" upstream/main`, and the script is missing there (exit 127).
-- **Requested outcome** — LF normalization must work on an upstream-based checkout without adding fork-only files to the promotion or loosening the path guards.
-- **Requested extras** — regression coverage for the missing-script case (including fail-closed out-of-allowlist paths), docs/PR-checklist updates if the command changes, and verified dry-run and non-dry-run preparation.
-- **Restatement gap** — the issue says the script "exists on fork `main`", but `git log` shows it only at the fork's head commit; whether `github/awesome-copilot` `main` has it is not stated and I did not verify it.
+The promotion branch is checked out from upstream `main` before the build step invokes `eng/fix-line-endings.sh`. The failed run reported that path missing. The script originated upstream; at upstream `93fc8b9ee3ef56b9b5e7261e6ce92d314cb2c1cf` it is `.github/scripts/maintenance/fix-line-endings.sh` (blob `de57f6673f08f4adef66559f66d3bac59d6bd2cc`). Its contents match the fork's `eng/fix-line-endings.sh`: it normalizes all `*.md` files found in the worktree. The exact upstream SHA in the failed run has not been established.
 
-## Grilling
+## Grilling summary
 
-### Ambiguities
+- The missing invocation path, not script ownership, caused the observed failure. An upstream path can change again; failure is intentional rather than silently using different logic.
+- The upstream script operates on all Markdown files, including untracked files. The existing staging and promotion guards must continue to reject out-of-allowlist or untracked changes; normalization does not authorize them.
+- In scope: the fork bundler workflow, its fork README description and focused fork tooling regression tests. Out of scope: upstream's script, promotion allowlists or guards, other workflows, plugin and agent resources.
+- The build and normalization run before the same commit and guard for both dry and non-dry runs; only publishing is conditional. The actual Actions dry run needs a branch containing the revised workflow and an eligible fork `main` promotion delta with a version different from upstream.
 
-- **Upstream script presence** — the issue says it was "absent from the upstream-based checkout"; if upstream deleted or never had it, the root cause is upstream drift, which affects whether to inline or fetch.
-- **"Same normalization"** — the current script is `find . -name "*.md" -type f -exec sed -i 's/\r$//' {} \;`; unclear whether normalization should cover all `*.md` or only generated/promoted files.
-- **Checklist wording** — the PR body claims `bash eng/fix-line-endings.sh` executed; unclear whether that literal text must remain if upstream has no such script.
+## Decision record
 
-### Scope
+All answers below are from this interactive session.
 
-- **IN** — change only the normalization step in `.github/workflows/fork-bundle-upstream-pr.yml` (Build step, ~line 284) and the PR body checklist (~line 355).
-- **IN** — a new test `eng/fork-bundle-upstream-pr.test.mjs` following the `eng/fork-sync-watchdog.test.mjs` pattern (extract step scripts from the workflow, run in temp git fixtures).
-- **IN** — update the `fork-bundle-upstream-pr.yml` row in `.github/fork-only/README.md` (mentions `eng/fix-line-endings.sh`).
-- **OUT** — `eng/fix-line-endings.sh` itself, other workflows that call it (`publish.yml`, `external-plugin-*`), the agent, plugin, skills.
-- **OUT** — any change to the allowlist or the path guard logic beyond tests exercising it.
+1. **Seed Q1, checklist wording:** Update the generated PR checklist and fork README to name the upstream script actually invoked, rather than keep the obsolete command or describe inline normalization. The maintainer agreed with this proposal.
+2. **Seed Q2, normalization approach and script ownership:** Invoke the upstream checkout's relocated script directly. The maintainer directed that we preserve upstream intent, fix the invocation, and use no fallback or duplicated normalization logic to avoid drift.
+3. **Seed Q3, normalization breadth:** Preserve the upstream script's existing all-Markdown behavior, rather than limit it to tracked or promoted paths. The maintainer agreed with preserving the script and its behavior.
+4. **Seed Q4, test depth:** Add focused regression tests and run a real dry run of the updated workflow before merging the implementation, provided the required branch and eligible promotion delta exist. The maintainer agreed to both. If prerequisites or permissions prevent the run, report it as blocked; do not claim the dry-run criterion passed.
+5. **Lifecycle gap:** The maintainer requested a separate issue before proceeding; #134 is now closed and its lifecycle changes are on `main`. Follow the updated lifecycle: merge the approved plan-only PR first, then use a separate implementation PR containing the approved plan snapshot.
 
-### Constraints
+## Implementation plan
 
-- **Fork-only** — workflow, test, and README edits are fork tooling and must never be promoted upstream; the promotion path allowlist already excludes them.
-- **No plugin bump** — nothing under `plugins/oracle-to-postgres-migration-expert/` changes, so `plugin.json` `version` stays as is.
-- **Guard order** — the final `/tmp/validate-promotion-paths.sh upstream/main` call must still run after normalization and `git add -A`.
-- **Fork test location** — `eng/` also holds upstream-shared files; a fork-only test there is a promotion-path risk only if the allowlist widens (it does not).
-- **Untracked check** — the guard fails on untracked files, so a script copied from fork `main` into the work tree must not be left behind.
-
-### Assumptions I am making
-
-- **Upstream may lack script** — I assume upstream `main` can lack `eng/fix-line-endings.sh` now or later, so the workflow should not depend on it.
-- **Inline is preferable** — I assume an inline normalization in the workflow beats fetching the script from `origin/main` (no fork-file dependence, no untracked leftovers).
-- **Scope of sed** — I assume normalizing only the files the build step stages (`README.md`, `docs/`, `.github/plugin/marketplace.json`, plus the promoted paths' `*.md`) is sufficient and safer than `find . -name "*.md"`.
-- **Test approach** — I assume the existing text-extraction test pattern is acceptable instead of running the workflow with `act`.
-- **No CRLF binary risk** — I assume the promoted `*.md` files are text, so `sed -i 's/\r$//'` is safe.
-
-## Plan
-
-- **Edit `.github/workflows/fork-bundle-upstream-pr.yml`, step "Regenerate README and marketplace"** — replace `bash eng/fix-line-endings.sh` with an inline block that lists staged/tracked `*.md` files via `git ls-files -z -- '*.md'` (after the build `git add`) and strips trailing `\r` with `sed -i 's/\r$//'`, then `git add -A` and the final guard call as today.
-- **Edit same workflow, PR body checklist (~line 355)** — change the line to "Line endings normalized to LF (inline in the bundler; upstream checkout has no `eng/fix-line-endings.sh`)" or equivalent, matching Q1.
-- **Edit `.github/fork-only/README.md`, bundler table row (~line 43)** — replace "`eng/fix-line-endings.sh`" with "an inline LF normalization".
-- **Add `eng/fork-bundle-upstream-pr.test.mjs`** — extract the "Regenerate…" step script (as `stepScript` in `eng/fork-sync-watchdog.test.mjs`) and run it in a temp repo based on a fixture "upstream" without `eng/fix-line-endings.sh`, with stubbed `npm`:
-  - **Success case** — a CRLF `*.md` in an allowed path is converted to LF, staged, and the guard passes.
-  - **Fail-closed case** — a changed path outside the allowlist (e.g. `.github/fork-only/x.md`) makes the guard exit non-zero.
-  - **No fork-script dependence** — the step succeeds with `eng/fix-line-endings.sh` absent.
-  - **Workflow assertions** — the workflow no longer references `eng/fix-line-endings.sh`, and the "Push" and "Open or refresh" steps keep `if: ${{ !inputs.dry_run }}`.
-- **Version bump** — none; no `plugin.json` change (fork tooling only).
-- **Verification run** — after merge to fork `main`, dispatch the workflow with `dry_run: true` and confirm it reaches "Verify committed promotion paths" with no push.
+1. In `.github/workflows/fork-bundle-upstream-pr.yml`, replace the command in the `Regenerate README and marketplace (npm run build)` step (around line 284) with `bash .github/scripts/maintenance/fix-line-endings.sh`. Keep `npm ci`, build, staging, and the final staged-path guard in their current order. Update the generated PR checklist around line 355 to show the same command. This is a plain YAML workflow, not a gh-aw source/lock pair.
+2. Update the bundler row in `.github/fork-only/README.md` (around line 43) to describe the actual upstream script invocation.
+3. Add `eng/fork-bundle-upstream-pr.test.mjs`, following the extracted-step and temporary Git fixture pattern in `eng/fork-sync-watchdog.test.mjs`. Execute the real workflow build and guard step scripts with stubbed `npm`, isolated temporary guard files, an upstream-based fixture that contains the relocated script but not the old path, and a fixture script reproducing the current upstream script's observable LF behavior. Cover:
+   - Promoted and generated CRLF Markdown is normalized and staged; an allowed promotion passes the real guard.
+   - A staged out-of-allowlist path and an untracked file are rejected by the real guard.
+   - A missing relocated script fails the build step; no fallback to the old script or inline normalization succeeds.
+   - The commit and final committed-path guard run after preparation, and push and PR steps remain guarded by `!inputs.dry_run`. Verify that preparation steps are unconditional for both modes.
+4. No plugin version bump, generated category documentation, other workflow edits, or changed promotion paths are needed.
 
 ## Acceptance criteria
 
-- [ ] Dry run completes through Commit, "Verify committed promotion paths", and the diff summary, with no branch pushed and no PR opened.
-- [ ] The workflow no longer requires `eng/fix-line-endings.sh` to exist on the upstream-based checkout.
-- [ ] CRLF in promoted markdown and generated outputs is converted to LF.
-- [ ] Out-of-allowlist paths still fail closed (test proves it).
-- [ ] The non-dry-run path uses the identical preparation steps; only the `if: ${{ !inputs.dry_run }}` steps differ.
-- [ ] `.github/fork-only/README.md` and the PR checklist text match the new command.
-- [ ] No file outside the fork-only tooling set is changed; `plugin.json` version unchanged.
-
-## Open questions
-
-- **Q1 — checklist wording** — options: (a) keep the literal `bash eng/fix-line-endings.sh` line; (b) reword to describe inline LF normalization; I would pick (b), since the command is no longer run.
-- **Q2 — normalization approach** — options: (a) inline `sed` in the workflow; (b) `git show origin/main:eng/fix-line-endings.sh` into `/tmp` and run it; (c) fall back to the script only if present; I would pick (a).
-- **Q3 — normalization breadth** — options: (a) all tracked `*.md`; (b) only promoted and generated paths; I would pick (a) for parity with the old script, since the guard already limits what can be committed.
-- **Q4 — test depth** — options: (a) extracted-step unit tests in `eng/`; (b) also a one-off real dry run on fork `main`; I would pick both.
+- The build step successfully invokes the script from the upstream-based checkout even when `eng/fix-line-endings.sh` is absent, preserves the upstream script's Markdown normalization, stages generated outputs, and retains both staged and committed path guards.
+- The relocated script being absent fails visibly without a fallback; disallowed staged paths and untracked files fail closed in regression tests.
+- The generated PR checklist and fork README name the actual command, and no fork script is copied into the promotion.
+- The same preparation, commit, summary, and final guard apply in dry and non-dry modes; only push and upstream PR steps are skipped in dry-run mode.
+- Before merging implementation, a real Actions run from the implementation branch with `dry_run: true` reaches commit, diff summary and final committed-path guard, with push and PR steps skipped. If the branch, eligible promotion delta or permissions are unavailable, record the blocker instead of claiming success. Do not open an actual upstream PR merely to test non-dry preparation.
+- Changes stay within the workflow, fork README and focused fork test paths above; no agent, plugin, skill or unrelated generated output changes.
 
 ## Verification
 
 - `node --test eng/fork-bundle-upstream-pr.test.mjs`
-- `node --test eng/fork-sync-watchdog.test.mjs eng/validate-fork-plan-lifecycle.test.mjs` (neighbouring tests still pass)
-- `npm run build`
-- `bash eng/fix-line-endings.sh`
-- `npm run skill:validate`
-- `npm run plugin:validate`
-- **Workflow dry run** — dispatch Fork Bundle Upstream PR with `dry_run: true` and check the job summary shows the promotion diff and that no branch or PR appears.
+- `npm run fork:lifecycle:test`
+- Validate the planning and implementation PRs using `npm run fork:lifecycle` with the appropriate GitHub event context or the corresponding CI check.
+- Run the repository line-ending normalization command, `bash eng/fix-line-endings.sh`, and inspect the resulting diff for unrelated changes.
+- Dispatch the updated workflow on the implementation branch with `dry_run: true`; inspect the run's commit, summary, final guard, and skipped push and PR steps.
+
+The approved plan-only PR retains `Refs #132`. After it is merged, a separate implementation PR uses the exact approved plan snapshot and the `fork-workflow` category; it may be armed with `Fixes #132` only after implementation and validation pass.
