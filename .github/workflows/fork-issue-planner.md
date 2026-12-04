@@ -128,15 +128,16 @@ Read the issue with the GitHub MCP `issue_read` tool (title, body, labels, and a
 The fork exists to develop one custom agent and promote it upstream:
 
 - Agent: `agents/oracle-to-postgres-migration-expert.agent.md`
-- Plugin: `plugins/oracle-to-postgres-migration-expert/plugin.json` — its `skills` array is the source of truth for which `skills/*` folders belong to the agent
+- Plugin: `plugins/oracle-to-postgres-migration-expert/plugin.json` — its `skills` array is the source of truth for which `skills/*` folders belong to the agent; its `extensions.com.github.awesome-copilot.extensions` array declares bundled canvas sources
 - Skills: `skills/*oracle-to-postgres*/`
+- Canvas source currently in scope: `extensions/oracle-to-postgres-migration-progress/`
 
 Fork-only tooling (`.github/fork-only/`, `.github/workflows/fork-*`) is **never** promoted upstream. `.github/fork-only/README.md` describes the whole system.
 
 ## Steps
 
 1. Read the issue.
-2. Read the current state of the files the issue plausibly touches — the agent file, `plugin.json`, and any relevant skill folders. Read whole files, not fragments; instructions interact.
+2. Read the current state of the files the issue plausibly touches — the agent file, `plugin.json`, relevant skill folders, and any canvas source declared by that plugin. Treat only the declared migration canvas source as part of this agent; do not include unrelated `extensions/*` paths. Read whole files, not fragments; instructions interact.
 3. Check whether a plan already exists for this issue: `ls .github/fork-only/plans/` and match `issue-<N>-<slug>.md`. If there is no plan file on the current branch, inspect PRs linked to the issue and find the planner PR; if there is exactly one, read its head branch and changed plan filename from the PR, then read that plan at the PR head. Treat that prior branch and filename as the existing plan. If exactly one plan exists, this is a re-plan: keep its exact filename and branch, read it first, and say in the PR body what changed. If multiple plans or prior planner PRs could match, call `noop` rather than choosing arbitrarily.
    - If none exists, derive a short slug from the issue title: lowercase it, replace every run of non-ASCII letters/digits with `-`, trim leading/trailing hyphens, and keep at most 50 characters without ending in a hyphen. If the result is empty, use `issue`. Name the plan `.github/fork-only/plans/issue-<N>-<slug>.md` and the branch `plan/issue-<N>-<slug>`.
 4. Produce the plan document described below.
@@ -150,7 +151,7 @@ Fork-only tooling (`.github/fork-only/`, `.github/workflows/fork-*`) is **never*
 
 Before planning, classify the issue as exactly one of:
 
-- **Agent change** — touches the agent file, plugin, or skills. The normal case; plan it fully.
+- **Agent change** — touches the agent file, plugin, skills, or the migration plugin's declared canvas source at `extensions/oracle-to-postgres-migration-progress/`. The normal case; plan it fully.
 - **Fork tooling change** — touches `.github/fork-only/` or `.github/workflows/fork-*`. Plan it, but state clearly that it must never be promoted upstream.
 - **Out of scope** — neither. Say so plainly in one short section, list what you think the issue actually wants, and keep the plan minimal rather than inventing work.
 
