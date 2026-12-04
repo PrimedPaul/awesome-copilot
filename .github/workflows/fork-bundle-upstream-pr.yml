@@ -1,7 +1,7 @@
 # Fork-only. Assembles the unpromoted delta of the Oracle-to-PostgreSQL Migration
-# Expert agent (agent file, plugin, skills) onto a branch based on upstream main,
-# regenerates README/marketplace, and opens or refreshes a draft PR against
-# github/awesome-copilot. Never proposed upstream itself.
+# Expert agent (agent file, plugin, skills, and declared canvas source) onto a
+# branch based on upstream main, regenerates README/marketplace, and opens or
+# refreshes a draft PR against github/awesome-copilot. Never proposed upstream itself.
 name: Fork Bundle Upstream PR
 
 on:
@@ -127,6 +127,36 @@ jobs:
             PATHS+=("skills/${skill}")
             TYPES+=("d")
           done < <(jq -r '.extensions["com.github.awesome-copilot"].skills[]?' "$PLUGIN_MANIFEST")
+
+          # This fork currently supports only the canvas planned for the migration
+          # expert. Keep the identifier exact so a manifest cannot widen promotion
+          # to arbitrary extension directories.
+          extension_entries_file=$(mktemp)
+          trap 'rm -f "$extension_entries_file"' EXIT
+          if ! jq -r '(.extensions["com.github.awesome-copilot"].extensions // []) | if type == "array" then .[] else error("extensions must be an array") end' "$PLUGIN_MANIFEST" > "$extension_entries_file"; then
+            echo "::error file=$PLUGIN_MANIFEST::Could not read the declared extensions[] array."
+            exit 1
+          fi
+          while IFS= read -r extension_rel; do
+            case "$extension_rel" in
+              ./extensions/oracle-to-postgres-migration-progress/)
+                extension_rel="${extension_rel%/}"
+                ;;
+              ./extensions/oracle-to-postgres-migration-progress)
+                ;;
+              *)
+                echo "::error file=$PLUGIN_MANIFEST::Unexpected extensions[] entry; expected the exact path ./extensions/oracle-to-postgres-migration-progress."
+                exit 1
+                ;;
+            esac
+            extension_path="${extension_rel#./}"
+            if ! git cat-file -e "origin/main:${extension_path}/extension.mjs" 2>/dev/null; then
+              echo "::error file=$PLUGIN_MANIFEST::Declared extension '$extension_rel' is missing ${extension_path}/extension.mjs from fork main."
+              exit 1
+            fi
+            PATHS+=("${extension_path}")
+            TYPES+=("d")
+          done < "$extension_entries_file"
 
           printf '%s\n' "${PATHS[@]}" > /tmp/promote-paths.txt
           echo "Promotable paths:"; cat /tmp/promote-paths.txt

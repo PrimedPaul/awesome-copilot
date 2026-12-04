@@ -22,8 +22,9 @@ You are a structured development workflow coordinator. Your job: take a GitHub i
 
 - Repository: `PrimedPaul/awesome-copilot` (fork of `github/awesome-copilot`)
 - Agent file: `agents/oracle-to-postgres-migration-expert.agent.md`
-- Plugin manifest: `plugins/oracle-to-postgres-migration-expert/plugin.json` (its `skills` array is the source of truth for which `skills/*` folders belong to this agent)
+- Plugin manifest: `plugins/oracle-to-postgres-migration-expert/plugin.json` (its `skills` and `extensions.com.github.awesome-copilot.extensions` arrays declare the plugin's bundled resources)
 - Skills: `skills/*oracle-to-postgres*/`
+- Canvas source: `extensions/oracle-to-postgres-migration-progress/` (the only canvas path currently in scope for this plugin)
 - Agent Skills to use: `grilling` (Phase 1), `ai-prompt-engineering-safety-review` (Phase 5)
 - Issue categories: `o2p-plugin-enhancements` for custom-agent/plugin/skill changes; `fork-workflow` for fork workflow, lifecycle, and tooling changes. Keep implementation changes within the category's approved plan scope.
 
@@ -73,7 +74,7 @@ You are a structured development workflow coordinator. Your job: take a GitHub i
 ### Phase 5: Implement (After Durable Approval)
 
 10. Only after step 9 has written a valid approved lifecycle block, commit and push the plan-only PR with `Refs #<N>`. Ask the maintainer to merge it into `main`; wait until it is merged before implementing on a separate branch and PR. Do not change the planning PR's `Refs` to `Fixes`. Then implement the changes:
-   - For `o2p-plugin-enhancements`, edit only the planned agent, plugin, and skill paths; bump `plugins/oracle-to-postgres-migration-expert/plugin.json` (`patch` for wording fixes, `minor` for new capabilities/skills, `major` for behaviour-breaking changes). Upstream promotion is blocked until the version differs from upstream `main`.
+   - For `o2p-plugin-enhancements`, edit only the planned agent, plugin, skill, and plugin-declared canvas paths. The only canvas path currently in scope is `extensions/oracle-to-postgres-migration-progress/`; do not pull unrelated extensions into a plugin implementation PR. Bump `plugins/oracle-to-postgres-migration-expert/plugin.json` (`patch` for wording fixes, `minor` for new capabilities/skills/extensions, `major` for behaviour-breaking changes). Upstream promotion is blocked until the version differs from upstream `main`.
    - For `fork-workflow`, edit only the approved tooling paths. Keep each gh-aw `.md` source paired with its `.lock.yml`; compile and validate changed sources, then inspect generated changes and revert unrelated compiler metadata.
    - Run the plan's targeted validation. Run `npm run build` when promoted agent/plugin/skill resources or generated category documentation change; do not generate or commit unrelated outputs for fork-only tooling changes.
    - Run `bash eng/fix-line-endings.sh`; commit a clear message and push to the current branch.
@@ -81,18 +82,18 @@ You are a structured development workflow coordinator. Your job: take a GitHub i
 ### Phase 6: Pre-PR Self-Review
 
 11. After implementation, run a domain-aware code review:
-   - For agent/plugin/skill changes, check structural correctness with `npm run skill:validate` and `npm run plugin:validate`, apply the `ai-prompt-engineering-safety-review` skill, and review Oracle-to-Postgres migration semantics (type mapping, `''` vs `NULL`, `SYSDATE`/`ROWNUM`/`NVL`, PL/SQL→PL/pgSQL, Npgsql parameter and `DateTime` semantics).
+   - For agent/plugin/skill/canvas changes, check structural correctness with `npm run skill:validate` and `npm run plugin:validate`, apply the `ai-prompt-engineering-safety-review` skill to agent instructions, and review Oracle-to-Postgres migration semantics (type mapping, `''` vs `NULL`, `SYSDATE`/`ROWNUM`/`NVL`, PL/SQL→PL/pgSQL, Npgsql parameter and `DateTime` semantics). For canvas changes, verify the plugin declares the exact source path and review extension loading, resource cleanup, data handling, and safe path boundaries.
    - For fork-tooling changes, run the focused lifecycle regression suite and lifecycle validator, validate changed workflow source/lock pairs, and inspect issue/PR category-label and closing-reference behavior against the approved plan.
    - Surface any final concerns before a PR is opened
 
 12. Report findings to the user as pre-PR feedback (non-blocking, informational), ending with this checklist so the fork PR and the later upstream promotion pass first time:
    - [ ] Every open question answered in the plan's decision record and published on the planning PR
    - [ ] Plan `status: approved` only after review and explicit maintainer approval, with a complete `lifecycle` block and a matching owner-authored `Approve plan` PR comment
-   - [ ] For agent/plugin/skill work: `plugin.json` version bumped and relevant `npm run build` outputs committed
+   - [ ] For agent/plugin/skill/canvas work: plugin-declared resources only, `plugin.json` version bumped, and relevant `npm run build` outputs committed
    - [ ] For fork-tooling work: relevant source/lock pairs and focused validation results included; no unrelated generated files
    - [ ] `bash eng/fix-line-endings.sh` run
    - [ ] Relevant validators pass (`skill`/`plugin` for agent resources; lifecycle and gh-aw validation for fork tooling)
-   - [ ] Nothing changed outside the approved plan paths and the resolved plan file. The plan stays in the fork; the bundler promotes only configured agent/plugin/skill paths.
+   - [ ] Nothing changed outside the approved plan paths and the resolved plan file. The plan stays in the fork; the bundler promotes only configured agent/plugin/skill paths and the exact declared migration canvas source.
 
 ### Phase 7: Arm Native Issue Closure
 

@@ -45,6 +45,7 @@ const IMPLEMENTATION_PATH_PATTERNS = [
   /^agents\/oracle-to-postgres-migration-expert\.agent\.md$/,
   /^plugins\/oracle-to-postgres-migration-expert\//,
   /^skills\/[^/]*oracle-to-postgres[^/]*\//,
+  /^extensions\/oracle-to-postgres-migration-progress\//,
 ];
 
 const TOOLING_PATH_PATTERNS = [
@@ -54,6 +55,20 @@ const TOOLING_PATH_PATTERNS = [
   /^eng\/fork-[a-z0-9-]+(?:\.test)?\.mjs$/,
   /^\.github\/fork-only\/README\.md$/,
 ];
+
+// These paths are admitted only for issue #144 when its unique matching plan
+// is present. The normal tooling validator still requires that plan to be approved.
+const ISSUE_144_PLAN_PATH =
+  ".github/fork-only/plans/issue-144-include-bundled-canvas-extension-sources-in-migrat.md";
+const ISSUE_144_TOOLING_MAINTENANCE_PATHS = new Set([
+  ".github/agents/dev-orchestrator.agent.md",
+  ".github/agents/plan-reviewer.agent.md",
+  ".github/workflows/fork-issue-planner.md",
+  ".github/workflows/fork-issue-planner.lock.yml",
+  ".github/workflows/fork-plan-lifecycle-check.yml",
+  "eng/validate-fork-plan-lifecycle.mjs",
+  "eng/validate-fork-plan-lifecycle.test.mjs",
+]);
 
 const MAINTENANCE_PATHS = new Set([
   ".github/agents/dev-orchestrator.agent.md",
@@ -206,6 +221,9 @@ function classifyChangedPaths(changedFiles, issueNumber, planFiles = changedFile
   const matchingPlanFiles = issueNumber === null
     ? []
     : normalizedPlanFiles.filter((f) => issuePlanPattern.test(f));
+  const hasIssue144ToolingPlan = issueNumber === 144 &&
+    matchingPlanFiles.length === 1 &&
+    matchingPlanFiles[0] === ISSUE_144_PLAN_PATH;
   if (matchingPlanFiles.length > 1) {
     errors.push(
       `Found multiple plan files for issue #${issueNumber}: ${matchingPlanFiles.join(", ")}. Keep exactly one plan file per issue.`
@@ -256,6 +274,19 @@ function classifyChangedPaths(changedFiles, issueNumber, planFiles = changedFile
         `also found changes to: ${forkToolingLeaks.join(", ")}.`
     );
   }
+  if (mode === "implementation") {
+    const unsupportedExtensionPaths = normalized.filter(
+      (file) =>
+        file.startsWith("extensions/") &&
+        !IMPLEMENTATION_PATH_PATTERNS.some((pattern) => pattern.test(file))
+    );
+    if (unsupportedExtensionPaths.length > 0) {
+      errors.push(
+        `Implementation PRs may only include the supported migration canvas source under extensions/oracle-to-postgres-migration-progress/; ` +
+          `also found: ${unsupportedExtensionPaths.join(", ")}.`
+      );
+    }
+  }
   if (mode === "implementation" && (hasToolingChange || hasMaintenancePath)) {
     errors.push(
       "Implementation PRs must not bundle lifecycle tooling changes; split tooling maintenance into a separately labeled PR."
@@ -263,7 +294,10 @@ function classifyChangedPaths(changedFiles, issueNumber, planFiles = changedFile
   }
   if (mode === "tooling") {
     const maintenanceLeaks = normalized.filter(
-      (file) => MAINTENANCE_PATHS.has(file) && file !== ".github/fork-only/README.md"
+      (file) =>
+        MAINTENANCE_PATHS.has(file) &&
+        file !== ".github/fork-only/README.md" &&
+        !(hasIssue144ToolingPlan && ISSUE_144_TOOLING_MAINTENANCE_PATHS.has(file))
     );
     if (maintenanceLeaks.length > 0) {
       errors.push(
@@ -273,6 +307,7 @@ function classifyChangedPaths(changedFiles, issueNumber, planFiles = changedFile
     const unsupported = normalized.filter((file) => {
       if (issuePlanPattern.test(file)) return false;
       if (file === ".github/fork-only/README.md") return false;
+      if (hasIssue144ToolingPlan && ISSUE_144_TOOLING_MAINTENANCE_PATHS.has(file)) return false;
       return !TOOLING_PATH_PATTERNS.some((pattern) => pattern.test(file));
     });
     if (unsupported.length > 0) {

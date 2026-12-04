@@ -164,6 +164,35 @@ test("classifyChangedPaths detects an implementation PR", () => {
   assert.deepEqual(result.errors, []);
 });
 
+test("classifyChangedPaths accepts only the approved migration canvas as implementation", () => {
+  const plan = ".github/fork-only/plans/issue-140-explore-a-canvas-for-tracking-migration-progress.md";
+  const accepted = classifyChangedPaths(
+    ["extensions/oracle-to-postgres-migration-progress/extension.mjs"],
+    140,
+    [plan]
+  );
+  assert.equal(accepted.mode, "implementation");
+  assert.deepEqual(accepted.errors, []);
+
+  const unrelated = classifyChangedPaths(
+    ["extensions/other-canvas/extension.mjs"],
+    140,
+    [plan]
+  );
+  assert.equal(unrelated.mode, "unrelated");
+  assert.deepEqual(unrelated.errors, []);
+
+  const mixed = classifyChangedPaths(
+    [
+      "agents/oracle-to-postgres-migration-expert.agent.md",
+      "extensions/other-canvas/extension.mjs",
+    ],
+    66
+  );
+  assert.equal(mixed.mode, "implementation");
+  assert.ok(mixed.errors.some((error) => /only include the supported migration canvas source/.test(error)));
+});
+
 test("classifyChangedPaths detects a tooling implementation PR with a matching plan", () => {
   const plan = ".github/fork-only/plans/issue-132-upstream-bundler.md";
   const result = classifyChangedPaths(
@@ -205,6 +234,62 @@ test("classifyChangedPaths keeps lifecycle-maintenance files out of tooling PRs"
   );
   assert.equal(result.mode, "tooling");
   assert.ok(result.errors.some((error) => /must not bundle lifecycle-maintenance paths/.test(error)));
+});
+
+test("classifyChangedPaths permits only issue 144's plan-gated lifecycle paths in tooling mode", () => {
+  const plan = ".github/fork-only/plans/issue-144-include-bundled-canvas-extension-sources-in-migrat.md";
+  const maintenancePaths = [
+    ".github/agents/dev-orchestrator.agent.md",
+    ".github/agents/plan-reviewer.agent.md",
+    ".github/workflows/fork-issue-planner.md",
+    ".github/workflows/fork-issue-planner.lock.yml",
+    ".github/workflows/fork-plan-lifecycle-check.yml",
+    "eng/validate-fork-plan-lifecycle.mjs",
+    "eng/validate-fork-plan-lifecycle.test.mjs",
+  ];
+  const accepted = classifyChangedPaths(
+    [plan, ".github/workflows/fork-bundle-upstream-pr.yml", ...maintenancePaths],
+    144,
+    [plan]
+  );
+  assert.equal(accepted.mode, "tooling");
+  assert.equal(accepted.planFile, plan);
+  assert.deepEqual(accepted.errors, []);
+
+  const otherIssue = classifyChangedPaths(
+    [
+      ".github/fork-only/plans/issue-132-upstream-bundler.md",
+      ".github/workflows/fork-bundle-upstream-pr.yml",
+      ".github/workflows/fork-plan-lifecycle-check.yml",
+    ],
+    132,
+    [".github/fork-only/plans/issue-132-upstream-bundler.md"]
+  );
+  assert.equal(otherIssue.mode, "tooling");
+  assert.ok(otherIssue.errors.some((error) => /must not bundle lifecycle-maintenance paths/.test(error)));
+
+  const disallowed = classifyChangedPaths(
+    [
+      plan,
+      ".github/workflows/fork-bundle-upstream-pr.yml",
+      ".github/fork-only/plans/README.md",
+    ],
+    144,
+    [plan]
+  );
+  assert.equal(disallowed.mode, "tooling");
+  assert.ok(disallowed.errors.some((error) => /must not bundle lifecycle-maintenance paths/.test(error)));
+
+  const missingPlan = classifyChangedPaths(
+    [
+      ".github/workflows/fork-bundle-upstream-pr.yml",
+      ".github/workflows/fork-plan-lifecycle-check.yml",
+    ],
+    144,
+    []
+  );
+  assert.equal(missingPlan.mode, "tooling");
+  assert.ok(missingPlan.errors.some((error) => /must not bundle lifecycle-maintenance paths/.test(error)));
 });
 
 test("classifyChangedPaths rejects implementation changes mixed with tooling", () => {

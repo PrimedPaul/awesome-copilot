@@ -24,6 +24,7 @@ on:
       - "agents/oracle-to-postgres-migration-expert.agent.md"
       - "plugins/oracle-to-postgres-migration-expert/**"
       - "skills/*oracle-to-postgres*/**"
+      - "extensions/oracle-to-postgres-migration-progress/**"
       - "eng/fork-*"
       - "eng/validate-fork-plan-lifecycle.mjs"
       - "eng/validate-fork-plan-lifecycle.test.mjs"
