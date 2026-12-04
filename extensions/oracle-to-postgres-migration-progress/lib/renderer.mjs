@@ -76,7 +76,7 @@ function status(value) {
   return node("span", "status " + value, value.replaceAll("-", " "));
 }
 
-function addNotes(parent, entry) {
+function addNotes(parent, entry, key) {
   for (const [key, label] of [["blocker", "Blocker"], ["nextStep", "Next step"]]) {
     if (!entry[key]) continue;
     const paragraph = node("p", "note");
@@ -88,6 +88,7 @@ function addNotes(parent, entry) {
     for (const path of entry.reports) {
       const item = node("li");
       const link = node("a", "", path);
+      link.dataset.focusKey = JSON.stringify([key, "report", path]);
       link.href = base + "/report?path=" + encodeURIComponent(path);
       link.target = "_blank";
       link.rel = "noopener noreferrer";
@@ -98,35 +99,38 @@ function addNotes(parent, entry) {
   }
 }
 
-function step(entry) {
+function step(entry, key) {
   const element = node("div", "step");
   const row = node("div", "row");
   row.append(node("span", "summary-label", entry.label), status(entry.status));
   element.append(row);
-  addNotes(element, entry);
+  addNotes(element, entry, key);
   if (entry.steps && entry.steps.length) {
     const children = node("div", "step-children");
-    for (const child of entry.steps) children.append(step(child));
+    for (const child of entry.steps) children.append(step(child, JSON.stringify([key, "step", child.id])));
     element.append(children);
   }
   return element;
 }
 
-function phase(entry) {
+function phase(entry, key) {
   const details = node("details", "phase");
   const summary = node("summary");
+  summary.dataset.focusKey = JSON.stringify([key, "summary"]);
   const row = node("span", "row");
   row.append(node("span", "summary-label", entry.label), status(entry.status));
   summary.append(row);
   const body = node("div", "phase-body");
-  addNotes(body, entry);
-  for (const child of entry.steps || []) body.append(step(child));
+  addNotes(body, entry, key);
+  for (const child of entry.steps || []) body.append(step(child, JSON.stringify([key, "step", child.id])));
   details.append(summary, body);
   return details;
 }
 
 function render(result) {
   const open = new Set(Array.from(content.querySelectorAll("details[open]"), (item) => item.dataset.key));
+  const active = document.activeElement;
+  const focusKey = content.contains(active) ? active.dataset.focusKey : undefined;
   displayingProgress = Boolean(result.progress);
   notice.replaceChildren();
   if (result.state === "current") {
@@ -140,7 +144,7 @@ function render(result) {
   updated.textContent = "";
   if (!result.progress) return;
   updated.textContent = "Last recorded: " + result.progress.updatedAt;
-  const solution = phase(result.progress.solution);
+  const solution = phase(result.progress.solution, "solution");
   solution.dataset.key = "solution";
   content.append(node("h2", "", "Solution-wide discovery"), solution);
   content.append(node("h2", "", "Projects"));
@@ -149,10 +153,11 @@ function render(result) {
     const details = node("details", "project");
     details.dataset.key = "project:" + project.id;
     const summary = node("summary", "", project.name);
+    summary.dataset.focusKey = JSON.stringify(["project", project.id, "summary"]);
     const body = node("div", "project-body");
     if (!project.phases.length) body.append(node("p", "empty", "No phases recorded yet."));
     for (const item of project.phases) {
-      const itemElement = phase(item);
+      const itemElement = phase(item, JSON.stringify(["project", project.id, "phase", item.id]));
       itemElement.dataset.key = JSON.stringify([project.id, item.id]);
       body.append(itemElement);
     }
@@ -160,6 +165,10 @@ function render(result) {
     content.append(details);
   }
   for (const item of content.querySelectorAll("details")) item.open = open.has(item.dataset.key);
+  if (focusKey) {
+    const target = Array.from(content.querySelectorAll("[data-focus-key]")).find((item) => item.dataset.focusKey === focusKey);
+    if (target) target.focus({ preventScroll: true });
+  }
 }
 
 async function refresh(force) {

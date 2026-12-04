@@ -14,7 +14,14 @@ export async function createInstanceServer(root) {
             "Referrer-Policy": "no-referrer",
             "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'",
         };
-        const url = new URL(req.url, "http://127.0.0.1");
+        let url;
+        try {
+            url = new URL(req.url, "http://127.0.0.1");
+        } catch (error) {
+            if (error.code !== "ERR_INVALID_URL") throw error;
+            res.writeHead(400, headers).end("Invalid request URL.");
+            return;
+        }
         if (req.method !== "GET") {
             res.writeHead(405, headers).end("Method not allowed.");
             return;

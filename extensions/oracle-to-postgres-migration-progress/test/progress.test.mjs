@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { request } from "node:http";
 import { afterEach, test } from "node:test";
+import vm from "node:vm";
 import { createInstanceServer } from "../lib/server.mjs";
+import { renderHtml } from "../lib/renderer.mjs";
 import { createProgressReader, validateProgress } from "../lib/state.mjs";
 
 const directories = [];
@@ -122,6 +125,85 @@ test("serves only referenced reports inside the migration root and closes the se
         await instance.close();
     }
     assert.equal(instance.server.listening, false);
+});
+
+test("rejects malformed request URLs without taking down the canvas", async () => {
+    const dir = await root();
+    const instance = await createInstanceServer(dir);
+    try {
+        const status = await new Promise((resolve, reject) => {
+            const req = request(new URL(instance.url).origin, { path: "//" }, (res) => {
+                res.resume();
+                res.on("end", () => resolve(res.statusCode));
+            });
+            req.on("error", reject);
+            req.end();
+        });
+        assert.equal(status, 400);
+        assert.equal((await fetch(instance.url)).status, 200);
+    } finally {
+        await instance.close();
+    }
+});
+
+test("restores keyboard focus and expanded phases when progress changes", () => {
+    let active;
+    class Element {
+        constructor(tag) {
+            this.tag = tag;
+            this.children = [];
+            this.dataset = {};
+            this.open = false;
+        }
+        append(...children) { this.children.push(...children); }
+        replaceChildren(...children) { this.children = children; }
+        contains(target) { return this === target || this.children.some((item) => item instanceof Element && item.contains(target)); }
+        querySelectorAll(selector) {
+            const result = [];
+            const visit = (item) => {
+                if (!(item instanceof Element)) return;
+                if ((selector === "details" && item.tag === "details") ||
+                    (selector === "details[open]" && item.tag === "details" && item.open) ||
+                    (selector === "[data-focus-key]" && item.dataset.focusKey)) result.push(item);
+                item.children.forEach(visit);
+            };
+            this.children.forEach(visit);
+            return result;
+        }
+        focus() { active = this; }
+        addEventListener() {}
+    }
+    const elements = Object.fromEntries(["notice", "content", "updated", "refresh"].map((id) => [id, new Element("div")]));
+    const document = {
+        createElement: (tag) => new Element(tag),
+        createTextNode: (text) => text,
+        getElementById: (id) => elements[id],
+        get activeElement() { return active; },
+    };
+    const html = renderHtml("/test");
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+    const context = vm.createContext({
+        document, setInterval() {}, fetch: () => new Promise(() => {}),
+    });
+    vm.runInContext(script, context);
+    const data = progress();
+    data.projects[0].phases[1].reports = ["Reports/test.md"];
+    context.result = { state: "current", progress: data };
+    vm.runInContext("render(result)", context);
+    const content = elements.content;
+    const project = content.querySelectorAll("details").find((item) => item.dataset.key === "project:one");
+    const phase = content.querySelectorAll("details").find((item) => item.dataset.key === JSON.stringify(["one", "tests"]));
+    project.open = true;
+    phase.open = true;
+    const link = content.querySelectorAll("[data-focus-key]").find((item) => item.tag === "a");
+    link.focus();
+    const focusKey = link.dataset.focusKey;
+    data.projects[0].phases[1].status = "complete";
+    vm.runInContext("render(result)", context);
+    assert.equal(active.dataset.focusKey, focusKey);
+    assert.notEqual(active, link);
+    assert.equal(content.querySelectorAll("details").find((item) => item.dataset.key === "project:one").open, true);
+    assert.equal(content.querySelectorAll("details").find((item) => item.dataset.key === JSON.stringify(["one", "tests"])).open, true);
 });
 
 test("refuses a referenced report that is a symlink outside the migration root", async (t) => {
