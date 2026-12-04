@@ -2,7 +2,20 @@
 issue: 144
 title: 'Include bundled canvas extension sources in migration plugin promotion'
 scope: fork-tooling
-status: draft
+status: approved
+lifecycle:
+  schema: 1
+  planHash: 'sha256:f6d9998cdfa9d770c17703dbe622ce334c537861c88e656d02bb915ec79cd47a'
+  requirements:
+    status: answered
+  review:
+    status: completed
+    verdict: no-material-concerns
+    evidence: 'https://github.com/PrimedPaul/awesome-copilot/pull/146'
+  approval:
+    status: approved
+    approver: PrimedPaul
+    evidence: 'https://github.com/PrimedPaul/awesome-copilot/pull/146#issuecomment-7397924156'
 ---
 
 ## Issue summary
