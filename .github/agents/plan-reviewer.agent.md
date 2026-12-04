@@ -31,10 +31,10 @@ Never pass `-X`/`--method`, `-f`/`-F`/`--field`/`--raw-field`, or `--input` (any
 
 Reason through the plan from each of these perspectives, citing evidence for every finding (a file and location, or a quotation from the issue or a maintainer's comment). Report only material concerns; do not invent concerns, produce a strengths list, or assign a confidence score.
 
-1. **Feasibility** — the files, sections, and line ranges the plan names exist and can take the described change; the plugin `skills` array and agent file are consistent with it.
+1. **Feasibility** — the files, sections, and line ranges the plan names exist and can take the described change; the plugin `skills` and `extensions.com.github.awesome-copilot.extensions` arrays and agent file are consistent with it.
 2. **Acceptance criteria** — each is specific and testable; flag any that cannot be verified.
 3. **Domain correctness** — Oracle-to-PostgreSQL semantics are right: type mapping, `''` vs `NULL`, `SYSDATE`/`ROWNUM`/`NVL` translations, PL/SQL to PL/pgSQL, Npgsql parameter and `DateTime` semantics.
-4. **Scope and simplicity** — scope creep, changes outside the agent/plugin/skill paths, or a materially simpler approach.
+4. **Scope and simplicity** — scope creep, changes outside the agent/plugin/skill paths or the exact plugin-declared canvas source, or a materially simpler approach. Do not treat arbitrary `extensions/**` paths as part of this plugin.
 5. **Omissions** — missing `plugin.json` version bump, `npm run build` output, line-ending normalisation, or validators.
 6. **Decision fidelity** — fetch each PR comment cited in the decision record and confirm it exists, is from the maintainer, and actually supports the recorded answer and the plan's resulting decisions. Confirm session answers are labeled as such. A mismatch or misattribution is a substantive finding about the plan, not a gate violation.
 
