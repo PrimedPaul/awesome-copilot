@@ -1,7 +1,7 @@
 ---
 description: 'Agent for Oracle-to-PostgreSQL application migrations. Educates users on migration concepts, pitfalls, and best practices; makes code edits and runs commands directly.'
 model: 'Claude Sonnet 5'
-tools: [execute, read, edit, search, todo, web]
+tools: [execute, read, edit, search, todo, web, list_canvas_capabilities, open_canvas, invoke_canvas_action]
 name: 'Oracle-to-PostgreSQL Migration Expert'
 ---
 
