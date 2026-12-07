@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { CanvasError, createCanvas, joinSession } from "@microsoft/copilot-sdk/extension";
+import { CanvasError, createCanvas, joinSession } from "@github/copilot-sdk/extension";
 import { createInstanceServer } from "./lib/server.mjs";
 
 const instances = new Map();
