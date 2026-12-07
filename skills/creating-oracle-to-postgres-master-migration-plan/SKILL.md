@@ -28,7 +28,7 @@ Scan every non-test project for Oracle indicators:
 - NuGet references: `Oracle.ManagedDataAccess`, `Oracle.EntityFrameworkCore` (check `.csproj` and `packages.config`)
 - Config entries: Oracle connection strings in `appsettings.json`, `web.config`, `app.config`
 - Code usage: `OracleConnection`, `OracleCommand`, `OracleDataReader`
-- DDL cross-references under `DDL/Oracle/` within the selected migration artifact root (if present); the default root is `.github/oracle-to-postgres-migration/`.
+- DDL cross-references under `.github/oracle-to-postgres-migration/DDL/Oracle/` (if present)
 
 Assign one classification per project:
 
@@ -45,7 +45,7 @@ Present the classified list. Let the user adjust classifications or migration or
 
 **Step 4: Write the plan file**
 
-Save to `Reports/MasterMigrationPlan.md` under the selected migration artifact root, defaulting to `.github/oracle-to-postgres-migration/`. If the migration artifacts are stored elsewhere, ask the user for their location and use that root.
+Save to: `.github/oracle-to-postgres-migration/Reports/MasterMigrationPlan.md`
 
 Use this exact template — downstream consumers depend on the structure:
 
