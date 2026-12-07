@@ -6,7 +6,7 @@ const instances = new Map();
 let workingDirectory = process.cwd();
 
 await joinSession({
-    canvases: { definitions: [
+    canvases: [
         createCanvas({
             id: "oracle-to-postgres-migration-progress",
             displayName: "Oracle-to-PostgreSQL Migration Progress",
@@ -54,7 +54,7 @@ await joinSession({
                 await instance.close();
             },
         }),
-    ] },
+    ],
     hooks: { handlers: {
         onSessionStart: async (input) => {
             if (input.workingDirectory) workingDirectory = input.workingDirectory;
