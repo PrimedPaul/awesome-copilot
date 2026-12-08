@@ -9,41 +9,47 @@ export function renderHtml(base) {
 :root { color-scheme: light dark; --status-bar-color: var(--background-color-default, #ffffff); }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--background-color-default, #ffffff); color: var(--text-color-default, #1f2328); font: var(--text-body-medium, 14px)/var(--leading-body-medium, 20px) var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif); }
-main { max-width: 880px; padding: 24px clamp(16px, 4vw, 36px) 48px; margin: auto; }
+main { max-width: 880px; padding: 28px clamp(16px, 4vw, 36px) 56px; margin: auto; }
 header { display: flex; justify-content: space-between; gap: 20px; align-items: start; padding-bottom: 20px; border-bottom: 1px solid var(--border-color-default, #d0d7de); }
-h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.25; letter-spacing: -.025em; }
-h2 { font-size: 17px; margin: 30px 0 12px; }
+h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.25; letter-spacing: -.025em; }
+h2 { font-size: 17px; margin: 36px 0 14px; }
 p { margin: 0; }
 .subtitle, .meta, .empty, .note-label { color: var(--text-color-muted, #57606a); }
 .subtitle { max-width: 60ch; }
-button { font: inherit; color: inherit; background: var(--background-color-default, #fff); border: 1px solid var(--border-color-default, #8c959f); border-radius: 6px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
-button:hover { background: var(--background-color-muted, #f6f8fa); }
+button { font: inherit; color: inherit; background: var(--background-color-default, #fff); border: 1px solid var(--border-color-default, #8c959f); border-radius: 8px; padding: 8px 14px; cursor: pointer; white-space: nowrap; }
+button:hover { background: color-mix(in srgb, var(--text-color-default, #1f2328) 6%, var(--background-color-default, #fff)); }
 button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 3px; }
-.notice { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--border-color-default, #8c959f); border-radius: 6px; }
+.notice { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--border-color-default, #8c959f); border-radius: 8px; }
 .notice strong { display: block; margin-bottom: 3px; }
 .meta { margin-top: 16px; font-size: 12px; }
-.project, .phase { border-top: 1px solid var(--border-color-default, #d0d7de); }
-.project:last-child, .phase:last-child { border-bottom: 1px solid var(--border-color-default, #d0d7de); }
-summary { cursor: pointer; padding: 13px 2px; }
-.project > summary { font-weight: 600; }
-.project-body { padding: 0 0 14px 18px; }
+.project { margin-top: 16px; }
+.project > summary { font-size: 16px; font-weight: 600; border-bottom: 1px solid var(--border-color-default, #d0d7de); }
+.project-body { padding-top: 12px; }
+.phase { margin-bottom: 12px; border: 1px solid var(--border-color-default, #d0d7de); border-radius: 10px; background: color-mix(in srgb, var(--text-color-default, #1f2328) 3%, var(--background-color-default, #fff)); }
+summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; padding: 14px 16px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "Show details"; margin-left: auto; flex: 0 0 auto; color: var(--text-color-muted, #57606a); font-size: 12px; font-weight: 400; }
+details[open] > summary::after { content: "Hide details"; }
+summary:hover .summary-label, .project > summary:hover { text-decoration: underline; text-underline-offset: 3px; }
 .phase > summary { font-weight: 600; }
-.phase-body { padding: 0 0 15px 20px; }
-.row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
-.summary-label { overflow-wrap: anywhere; }
-.status { flex: 0 0 auto; border: 1px solid var(--border-color-default, #8c959f); border-radius: 4px; padding: 1px 6px; font-size: 12px; font-weight: 500; text-transform: none; }
+.phase > summary .row { flex: 1; min-width: 0; }
+.phase-body { padding: 0 16px 16px; }
+.row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; min-width: 0; }
+.summary-label { min-width: 0; overflow-wrap: anywhere; }
+.status { flex: 0 0 auto; border: 1px solid currentColor; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 500; text-transform: none; }
 .status.complete { color: var(--true-color-green, #1a7f37); }
 .status.blocked, .status.awaiting-user { color: var(--true-color-orange, #9a6700); }
 .status.unknown, .status.skipped { color: var(--text-color-muted, #57606a); }
-.step { padding: 10px 0; border-top: 1px solid var(--border-color-default, #d0d7de); }
+.step { padding: 12px 0; border-top: 1px solid var(--border-color-default, #d0d7de); }
 .step-children { margin-left: 18px; }
-.note { margin-top: 7px; overflow-wrap: anywhere; }
+.note { margin: 0 0 10px; overflow-wrap: anywhere; }
+.step .note { margin: 8px 0 0; }
 .note-label { font-weight: 600; }
 .reports { list-style: none; padding: 0; margin: 8px 0 0; }
 .reports li { margin-top: 4px; overflow-wrap: anywhere; }
 a { color: var(--true-color-blue, #0969da); }
 .empty { padding: 12px 0; }
-@media (max-width: 420px) { header { flex-wrap: wrap; } .row { flex-wrap: wrap; gap: 5px 12px; } .project-body { padding-left: 10px; } }
+@media (max-width: 420px) { header { flex-wrap: wrap; } .row { flex-wrap: wrap; gap: 5px 12px; } summary { gap: 8px; padding: 12px; } .phase-body { padding: 0 12px 12px; } .step-children { margin-left: 10px; } }
 </style>
 </head>
 <body>
@@ -64,6 +70,7 @@ const updated = document.getElementById("updated");
 let previous = "";
 let loading = false;
 let displayingProgress = false;
+const disclosure = new Map();
 
 function node(tag, className, value) {
   const element = document.createElement(tag);
@@ -128,7 +135,7 @@ function phase(entry, key) {
 }
 
 function render(result) {
-  const open = new Set(Array.from(content.querySelectorAll("details[open]"), (item) => item.dataset.key));
+  for (const item of content.querySelectorAll("details")) disclosure.set(item.dataset.key, item.open);
   const active = document.activeElement;
   const focusKey = content.contains(active) ? active.dataset.focusKey : undefined;
   displayingProgress = Boolean(result.progress);
@@ -164,7 +171,7 @@ function render(result) {
     details.append(summary, body);
     content.append(details);
   }
-  for (const item of content.querySelectorAll("details")) item.open = open.has(item.dataset.key);
+  for (const item of content.querySelectorAll("details")) item.open = disclosure.get(item.dataset.key) ?? true;
   if (focusKey) {
     const target = Array.from(content.querySelectorAll("[data-focus-key]")).find((item) => item.dataset.focusKey === focusKey);
     if (target) target.focus({ preventScroll: true });

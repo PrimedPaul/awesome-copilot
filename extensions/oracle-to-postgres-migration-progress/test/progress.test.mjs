@@ -146,7 +146,7 @@ test("rejects malformed request URLs without taking down the canvas", async () =
     }
 });
 
-test("restores keyboard focus and expanded phases when progress changes", () => {
+test("expands new sections and preserves disclosure state and focus on refresh", () => {
     let active;
     class Element {
         constructor(tag) {
@@ -193,17 +193,26 @@ test("restores keyboard focus and expanded phases when progress changes", () => 
     const content = elements.content;
     const project = content.querySelectorAll("details").find((item) => item.dataset.key === "project:one");
     const phase = content.querySelectorAll("details").find((item) => item.dataset.key === JSON.stringify(["one", "tests"]));
-    project.open = true;
-    phase.open = true;
+    assert.ok(content.querySelectorAll("details").every((item) => item.open));
+    const collapsed = content.querySelectorAll("details").find((item) => item.dataset.key === JSON.stringify(["one", "schema"]));
+    collapsed.open = false;
     const link = content.querySelectorAll("[data-focus-key]").find((item) => item.tag === "a");
     link.focus();
     const focusKey = link.dataset.focusKey;
     data.projects[0].phases[1].status = "complete";
+    data.projects[0].phases.push(entry("new-phase", "not-started"));
     vm.runInContext("render(result)", context);
     assert.equal(active.dataset.focusKey, focusKey);
     assert.notEqual(active, link);
     assert.equal(content.querySelectorAll("details").find((item) => item.dataset.key === "project:one").open, true);
     assert.equal(content.querySelectorAll("details").find((item) => item.dataset.key === JSON.stringify(["one", "tests"])).open, true);
+    assert.equal(content.querySelectorAll("details").find((item) => item.dataset.key === JSON.stringify(["one", "schema"])).open, false);
+    assert.equal(content.querySelectorAll("details").find((item) => item.dataset.key === JSON.stringify(["one", "new-phase"])).open, true);
+    context.result = { state: "missing", message: "Progress unavailable" };
+    vm.runInContext("render(result)", context);
+    context.result = { state: "current", progress: data };
+    vm.runInContext("render(result)", context);
+    assert.equal(content.querySelectorAll("details").find((item) => item.dataset.key === JSON.stringify(["one", "schema"])).open, false);
 });
 
 test("refuses a referenced report that is a symlink outside the migration root", async (t) => {
