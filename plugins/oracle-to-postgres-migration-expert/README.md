@@ -17,6 +17,12 @@ copilot plugin install oracle-to-postgres-migration-expert@awesome-copilot
 |-------|-------------|
 | `Oracle-to-PostgreSQL Migration Expert` | Expert agent for Oracle→PostgreSQL migrations. Makes code edits and runs commands directly, educates users on migration concepts and pitfalls. |
 
+### Canvas
+
+`Oracle-to-PostgreSQL Migration Progress` is a read-only view of solution-wide discovery and per-project phases and steps. In a canvas-capable client, the agent opens it for the migration artifact root. It refreshes automatically and offers a manual refresh.
+
+The agent maintains `Reports/MigrationProgress.json` alongside the migration reports. Progress is a display aid, not evidence that tests passed or that a user approved a phase transition. If the file is missing for an existing migration, the agent can propose a reconstruction for user confirmation. Invalid or unreadable files are reported without being silently replaced. The migration can continue when the canvas is unavailable.
+
 ### Skills
 
 | Skill | Description |
@@ -111,6 +117,7 @@ The agent expects and creates the following structure in your repository:
 └── oracle-to-postgres-migration/
     ├── Reports/
     │   ├── MasterMigrationPlan.md
+    │   ├── MigrationProgress.json
     │   └── {ProjectName}/
     │       ├── OracleRiskAnalysis.md
     │       ├── MigrationChecklist.md
